@@ -16,7 +16,6 @@
     'nav',
     'zoom',
     'buttons',
-    'waifu',
     'panel'
   ];
   function boot() {

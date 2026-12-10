@@ -48,14 +48,6 @@ var Panel = {
 
       // ============ 对话 ============
       '<div class="dse-p-page" data-page="chat">' +
-        '<div class="dse-p-title">' + T('Waifu 模式') + '</div>' +
-        '<div class="dse-row-desc" style="margin-bottom:8px">' + T('整屏聊天界面，与当前对话绑定；对话本身仍由官网驱动，切回 AI 模式内容都在。') + '</div>' +
-        '<div class="dse-btn-row">' +
-          '<button class="dse-btn" data-act="waifuOn">' + T('进入 Waifu 模式') + '</button>' +
-          '<button class="dse-btn ghost" data-act="waifuOff">' + T('回到 AI 模式') + '</button>' +
-        '</div>' +
-        this.sw('waifuDefault', T('新对话默认 Waifu'), T('不勾选则新对话仍为 AI 模式')) +
-        '<div class="dse-btn-row"><button class="dse-btn ghost" data-act="waifuBubble">' + T('气泡样式：modern') + '</button></div>' +
         '<div class="dse-p-title">' + T('消息呈现') + '</div>' +
         this.sw('thinkAutoCollapse', T('思考区自动折叠'), T('默认收起 DeepSeek 思考过程')) +
         this.sw('codeFold', T('代码块自动折叠'), T('超过设定行数自动收起，点击展开')) +
@@ -222,22 +214,6 @@ var Panel = {
       box.style.display = 'block'; box.textContent = DSE.modules.prompt.preview();
     }
     if (act === 'clearHist') { DSE.modules.antiRecall.clearHistory(sid); this.refresh(); }
-    if (act === 'waifuOn') {
-      if (!DSE.modules.waifu) return;
-      this.hide();
-      DSE.modules.waifu.setMode(sid, true);
-      return;
-    }
-    if (act === 'waifuOff') {
-      if (DSE.modules.waifu) DSE.modules.waifu.setMode(sid, false);
-      this.refresh(); return;
-    }
-    if (act === 'waifuBubble') {
-      var cur = DSE.config.get('waifuBubble') || 'modern';
-      DSE.config.set('waifuBubble', cur === 'ios' ? 'modern' : 'ios');
-      if (DSE.modules.waifu) DSE.modules.waifu.apply(false);
-      this.refresh(); return;
-    }
   },
 
   refresh: function () {
@@ -273,8 +249,6 @@ var Panel = {
     el.querySelectorAll('[data-tpl]').forEach(function (ta) {
       if (document.activeElement !== ta) ta.value = DSE.modules.prompt.tpl(ta.getAttribute('data-tpl'));
     });
-    var wb = el.querySelector('[data-act="waifuBubble"]');
-    if (wb) wb.textContent = DSE.t('气泡样式：') + (c.waifuBubble || 'modern');
     this.refreshCtx();
     if (this.open_) this.position();
   },
