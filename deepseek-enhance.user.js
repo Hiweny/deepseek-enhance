@@ -2,7 +2,7 @@
 // @name         DeepSeek Enhance 深度增强
 // @name:en      DeepSeek Enhance
 // @namespace    https://github.com/Hiweny/deepseek-enhance
-// @version      8.8.0
+// @version      8.8.1
 // @description  气泡材质(默认iOS磨砂)/思考自动折叠/代码块自动折叠/中英文界面/Markdown本地美化/LaTeX/图片URL背景/顶栏背景透出/按会话隔离的系统提示词(新对话可先填后发)/防撤回/上下文用量/消息导航(虚拟列表适配)/输入框磨砂/Waifu 模式(多条短消息·玻璃气泡)/移动端适配
 // @updateURL    https://raw.githubusercontent.com/Hiweny/deepseek-enhance/main/deepseek-enhance.meta.js
 // @downloadURL  https://raw.githubusercontent.com/Hiweny/deepseek-enhance/main/deepseek-enhance.user.js
@@ -105,7 +105,7 @@ var Bridge = {
 
 /* ---------- 全局命名空间 + 极简事件总线 ---------- */
 var DSE = window.DSE = {
-  version: '8.8.0',
+  version: '8.8.1',
   runtime: HAS_GM ? 'tampermonkey' : 'inject',
   bridge: Bridge,
   modules: {},
@@ -1198,9 +1198,9 @@ html[data-dw-dark="1"] #dse-waifu .dw-bg::after {
 #dse-waifu[data-bubble="modern"] .dw-row.assistant .dw-bubble {
   background: var(--dw-ai-bg);
   color: var(--dw-ai-fg);
-  border: 1px solid var(--dw-ai-line);
+  border: 1px solid rgba(0, 0, 0, .09);
   border-bottom-left-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, .16), 0 1px 2px rgba(15, 23, 42, .06);
 }
 /* ios（厚玻璃） */
 #dse-waifu[data-bubble="ios"] .dw-row.user .dw-bubble {
@@ -1341,6 +1341,9 @@ html[data-dw-dark="1"] #dse-waifu[data-bubble="ios"] .dw-row.assistant .dw-bubbl
 #dse-waifu.dw-no-ava .dw-ava-s { display: none !important; }
 #dse-waifu.dw-no-ava .dw-col { max-width: 86%; }
 #dse-waifu.dw-no-ava .dw-row, #dse-waifu.dw-no-ava .dw-row.user { gap: 0; }
+/* 工具条按钮：与 ai-chat 同款小字标 */
+#dse-waifu .dw-tools .dw-tool { font-size: 13px; font-weight: 600; opacity: .72; }
+#dse-waifu .dw-tools .dw-tool:active { opacity: 1; }
 
 /* 同角色连发（waifu 多条）：收紧间距，读起来像一个人连续说话 */
 #dse-waifu .dw-row.dw-follow { margin-top: 2px; }
@@ -2712,6 +2715,7 @@ var Waifu = {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); self.send(); }
     });
     el.querySelector('[data-dw="title"]').textContent = '新对话';
+    this.buildTools();
   },
 
   hasAvatar: function () {
@@ -2735,6 +2739,46 @@ var Waifu = {
       bgEl.style.filter = 'none';
       bgEl.style.transform = 'none';
     }
+  },
+  buildTools: function () {
+    var box = this.el.querySelector('[data-dw="tools"]');
+    if (!box) return;
+    var self = this;
+    var defs = [
+      { k: 'think', label: '深', title: '深度思考（同步官网）' },
+      { k: 'search', label: '网', title: '联网搜索（同步官网）' },
+      { k: 'file', label: '＋', title: '添加附件（走官网选择器）' }
+    ];
+    box.innerHTML = '';
+    defs.forEach(function (d) {
+      var b = document.createElement('button');
+      b.className = 'dw-tool';
+      b.setAttribute('data-tool', d.k);
+      b.title = d.title;
+      b.textContent = d.label;
+      b.addEventListener('click', function () { self.useTool(d.k); });
+      box.appendChild(b);
+    });
+  },
+  findOnSite: function (words) {
+    var nodes = document.querySelectorAll('div[role="button"], button, [class*="toggle"]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.closest && n.closest('#dse-waifu')) continue;
+      var t = (n.innerText || '').trim();
+      if (!t || t.length > 12) continue;
+      for (var j = 0; j < words.length; j++) if (t.indexOf(words[j]) >= 0) return n;
+    }
+    return null;
+  },
+  useTool: function (k) {
+    if (k === 'file') {
+      var f = document.querySelector('input[type=file]');
+      if (f) f.click();
+      return;
+    }
+    var el = this.findOnSite(k === 'think' ? ['深度思考', '思考'] : ['智能搜索', '联网', '搜索']);
+    if (el) el.click();
   },
   autosize: function () {
     if (!this.ta) return;
@@ -2927,6 +2971,13 @@ var Waifu = {
     var generating = this.isGenerating();
     var last = list[list.length - 1] || null;
 
+    if (this._needFull) {
+      this._needFull = false;
+      this.renderAll(list);
+      if (generating) this.startTyping();
+      return;
+    }
+
     // 首屏 / 结构变化较大：整体重绘
     if (this.msgs.querySelector('.dw-empty') || Math.abs(list.length - (prevCount + 1)) > 2) {
       this.renderAll(list);
@@ -2941,6 +2992,8 @@ var Waifu = {
     }
     if (last && last.role === 'assistant') {
       if (generating) { this.startTyping(); return; }
+      if (this.playedSig === sig) return;   // 同一条回复只播放一次
+      this.playedSig = sig;
       var parts = this.splitParts(last.text);
       this.stopTyping();
       this.playParts(parts);
@@ -2962,6 +3015,8 @@ var Waifu = {
       if (animate && !wasOpen) { this.el.classList.remove('dse-dw-anim'); void this.el.offsetWidth; this.el.classList.add('dse-dw-anim'); }
       this.updateTitle();
       this.lastSig = '';
+      this.playedSig = '';
+      this._needFull = true;
       this.sync();
     } else {
       this.open = false;
@@ -3349,7 +3404,7 @@ var Panel = {
       if (document.activeElement !== ta) ta.value = DSE.modules.prompt.tpl(ta.getAttribute('data-tpl'));
     });
     var wb = el.querySelector('[data-act="waifuBubble"]');
-    if (wb) wb.textContent = T('气泡样式：') + (c.waifuBubble || 'modern');
+    if (wb) wb.textContent = DSE.t('气泡样式：') + (c.waifuBubble || 'modern');
     this.refreshCtx();
     if (this.open_) this.position();
   },

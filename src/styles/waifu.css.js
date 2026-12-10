@@ -224,9 +224,9 @@ html[data-dw-dark="1"] #dse-waifu .dw-bg::after {
 #dse-waifu[data-bubble="modern"] .dw-row.assistant .dw-bubble {
   background: var(--dw-ai-bg);
   color: var(--dw-ai-fg);
-  border: 1px solid var(--dw-ai-line);
+  border: 1px solid rgba(0, 0, 0, .09);
   border-bottom-left-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, .16), 0 1px 2px rgba(15, 23, 42, .06);
 }
 /* ios（厚玻璃） */
 #dse-waifu[data-bubble="ios"] .dw-row.user .dw-bubble {
@@ -367,6 +367,9 @@ html[data-dw-dark="1"] #dse-waifu[data-bubble="ios"] .dw-row.assistant .dw-bubbl
 #dse-waifu.dw-no-ava .dw-ava-s { display: none !important; }
 #dse-waifu.dw-no-ava .dw-col { max-width: 86%; }
 #dse-waifu.dw-no-ava .dw-row, #dse-waifu.dw-no-ava .dw-row.user { gap: 0; }
+/* 工具条按钮：与 ai-chat 同款小字标 */
+#dse-waifu .dw-tools .dw-tool { font-size: 13px; font-weight: 600; opacity: .72; }
+#dse-waifu .dw-tools .dw-tool:active { opacity: 1; }
 
 /* 同角色连发（waifu 多条）：收紧间距，读起来像一个人连续说话 */
 #dse-waifu .dw-row.dw-follow { margin-top: 2px; }

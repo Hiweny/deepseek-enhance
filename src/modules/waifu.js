@@ -72,6 +72,7 @@ var Waifu = {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); self.send(); }
     });
     el.querySelector('[data-dw="title"]').textContent = '新对话';
+    this.buildTools();
   },
 
   hasAvatar: function () {
@@ -95,6 +96,46 @@ var Waifu = {
       bgEl.style.filter = 'none';
       bgEl.style.transform = 'none';
     }
+  },
+  buildTools: function () {
+    var box = this.el.querySelector('[data-dw="tools"]');
+    if (!box) return;
+    var self = this;
+    var defs = [
+      { k: 'think', label: '深', title: '深度思考（同步官网）' },
+      { k: 'search', label: '网', title: '联网搜索（同步官网）' },
+      { k: 'file', label: '＋', title: '添加附件（走官网选择器）' }
+    ];
+    box.innerHTML = '';
+    defs.forEach(function (d) {
+      var b = document.createElement('button');
+      b.className = 'dw-tool';
+      b.setAttribute('data-tool', d.k);
+      b.title = d.title;
+      b.textContent = d.label;
+      b.addEventListener('click', function () { self.useTool(d.k); });
+      box.appendChild(b);
+    });
+  },
+  findOnSite: function (words) {
+    var nodes = document.querySelectorAll('div[role="button"], button, [class*="toggle"]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.closest && n.closest('#dse-waifu')) continue;
+      var t = (n.innerText || '').trim();
+      if (!t || t.length > 12) continue;
+      for (var j = 0; j < words.length; j++) if (t.indexOf(words[j]) >= 0) return n;
+    }
+    return null;
+  },
+  useTool: function (k) {
+    if (k === 'file') {
+      var f = document.querySelector('input[type=file]');
+      if (f) f.click();
+      return;
+    }
+    var el = this.findOnSite(k === 'think' ? ['深度思考', '思考'] : ['智能搜索', '联网', '搜索']);
+    if (el) el.click();
   },
   autosize: function () {
     if (!this.ta) return;
@@ -287,6 +328,13 @@ var Waifu = {
     var generating = this.isGenerating();
     var last = list[list.length - 1] || null;
 
+    if (this._needFull) {
+      this._needFull = false;
+      this.renderAll(list);
+      if (generating) this.startTyping();
+      return;
+    }
+
     // 首屏 / 结构变化较大：整体重绘
     if (this.msgs.querySelector('.dw-empty') || Math.abs(list.length - (prevCount + 1)) > 2) {
       this.renderAll(list);
@@ -301,6 +349,8 @@ var Waifu = {
     }
     if (last && last.role === 'assistant') {
       if (generating) { this.startTyping(); return; }
+      if (this.playedSig === sig) return;   // 同一条回复只播放一次
+      this.playedSig = sig;
       var parts = this.splitParts(last.text);
       this.stopTyping();
       this.playParts(parts);
@@ -322,6 +372,8 @@ var Waifu = {
       if (animate && !wasOpen) { this.el.classList.remove('dse-dw-anim'); void this.el.offsetWidth; this.el.classList.add('dse-dw-anim'); }
       this.updateTitle();
       this.lastSig = '';
+      this.playedSig = '';
+      this._needFull = true;
       this.sync();
     } else {
       this.open = false;

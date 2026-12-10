@@ -20,8 +20,8 @@ android {
         applicationId "com.deepsleep.app"
         minSdk 24
         targetSdk 34
-        versionCode 51
-        versionName "8.8.0"
+        versionCode 52
+        versionName "8.8.1"
     }
 
     signingConfigs {

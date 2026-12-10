@@ -274,7 +274,7 @@ var Panel = {
       if (document.activeElement !== ta) ta.value = DSE.modules.prompt.tpl(ta.getAttribute('data-tpl'));
     });
     var wb = el.querySelector('[data-act="waifuBubble"]');
-    if (wb) wb.textContent = T('气泡样式：') + (c.waifuBubble || 'modern');
+    if (wb) wb.textContent = DSE.t('气泡样式：') + (c.waifuBubble || 'modern');
     this.refreshCtx();
     if (this.open_) this.position();
   },
