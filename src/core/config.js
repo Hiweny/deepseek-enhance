@@ -38,6 +38,11 @@ var DEFAULT_CONFIG = {
   privacyCtxMessages: 30,                // 全量模式拼接历史条数
   recallBriefHint: true,                 // 提示 AI 遇到已撤回消息时简短回应
 
+  // Waifu 模式（按会话绑定；默认仍是正常 AI 模式）
+  waifuDefault: false,                   // 新对话是否默认进入 Waifu 模式
+  waifuBySid: {},                        // { [sid|'__new__']: true }
+  waifuBubble: 'modern',                 // modern / ios
+
   // 可编辑注入模板（prompt 模块首次运行时用默认值补齐）
   templates: {}
 };
